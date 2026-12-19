@@ -1,0 +1,6 @@
+std = "vim"
+
+[lints]
+mixed_table = "allow"
+# stylua collapses short if-blocks onto one line (collapse_simple_statement).
+multiple_statements = "allow"
