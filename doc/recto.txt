@@ -1,0 +1,318 @@
+*recto.txt*  Markdown notes that read like a page
+
+==============================================================================
+CONTENTS                                                      *recto-contents*
+
+    1. Introduction .............................................. |recto|
+    2. Setup ................................................ |recto-setup|
+    3. Options ........................................... |recto-options|
+    4. Palette ........................................... |recto-palette|
+    5. Heading styles ..................................... |recto-styles|
+    6. Commands ......................................... |recto-commands|
+    7. Lua API ............................................... |recto-api|
+    8. Highlight groups ............................. |recto-highlights|
+    9. Health ............................................. |recto-health|
+
+==============================================================================
+1. INTRODUCTION                                          *recto* *recto.nvim*
+
+recto turns Markdown buffers into a page:
+
+- Window and buffer options are set locally: no line numbers, sign column or
+  fold column, soft wrap with 'linebreak' and 'breakindent'.
+- The page is centered with no-neck-pain.nvim. Centering turns on when a note
+  enters a window and off when another normal file does. Floating windows,
+  special buffers and ignored filetypes change nothing.
+- Notes are styled through a render-markdown.nvim preset: glyphs for
+  headings, bullets, checkboxes and links, code panels, quote bars and round
+  tables.
+- Colours come from the active colorscheme.
+
+Requirements:
+- Neovim 0.10 or later
+- render-markdown.nvim
+- no-neck-pain.nvim (optional: without it, there is no centering)
+
+recto sets no keymaps.
+
+==============================================================================
+2. SETUP                                                        *recto-setup*
+
+With lazy.nvim: >lua
+    {
+      "jonathan-is-working/recto.nvim",
+      ft = "markdown",
+      cmd = "Recto",
+      dependencies = {
+        "MeanderingProgrammer/render-markdown.nvim",
+        "shortcuts/no-neck-pain.nvim",
+      },
+      opts = {},
+    }
+<
+Without a plugin manager: >lua
+    require("recto").setup({})
+<
+recto calls `require("render-markdown").setup()` and
+`require("no-neck-pain").setup()` itself. Pass their options through the
+`render_markdown` and `center.no_neck_pain` options. Set
+`center.no_neck_pain = false` to keep your own no-neck-pain setup.
+
+The |:Recto| command and the Lua API call setup() with the current options
+when it has not run yet.
+
+==============================================================================
+3. OPTIONS                                                    *recto-options*
+
+Defaults: >lua
+    {
+      filetypes = { "markdown" },
+      style = "book",
+      remember_style = true,
+      palette = nil,
+      page = {
+        number = false,
+        relativenumber = false,
+        signcolumn = "no",
+        foldcolumn = "0",
+        colorcolumn = "",
+        wrap = true,
+        linebreak = true,
+        breakindent = true,
+        spell = false,
+        textwidth = 0,
+        scrolloff = 6,
+        fillchars = "eob: ,fold: ,vert: ",
+      },
+      center = {
+        enabled = true,
+        width = 96,
+        ignore_filetypes = {
+          "neo-tree", "NvimTree", "alpha", "dashboard",
+          "snacks_dashboard", "ministarter",
+        },
+        no_neck_pain = {},
+      },
+      render_markdown = {},
+    }
+<
+User options are merged over the defaults. A list given for `filetypes` or
+`center.ignore_filetypes` replaces the default list.
+
+                                                         *recto-opt-filetypes*
+filetypes ~
+    Filetypes shown as a page. Must be a non-empty list, otherwise
+    { "markdown" } is used with a warning.
+
+                                                             *recto-opt-style*
+style ~
+    Heading style: "book", "staircase", "outline" or "minimal". See
+    |recto-styles|. An unknown name falls back to "book" with a warning.
+
+                                                    *recto-opt-remember_style*
+remember_style ~
+    Remember the style picked with `:Recto style` across sessions. The
+    remembered style then wins over `style`. It is stored in
+    `stdpath("state")/recto/style`.
+
+                                                           *recto-opt-palette*
+palette ~
+    nil derives all colours from the colorscheme. A table overrides some of
+    them. A function returning such a table is called again after every
+    colorscheme change. Any other type is ignored with a warning. See
+    |recto-palette|.
+
+                                                              *recto-opt-page*
+page ~
+    Options set locally (|:setlocal|) on the windows and buffers of pages,
+    as a table of option name to value. Any option name can be added. An
+    option that cannot be set gives one warning. The defaults are listed
+    above; `fillchars` hides the end-of-buffer tildes and the fold and
+    vertical separator characters. `page = false` sets none of them (an empty
+    table) and `page = true` means the defaults.
+
+                                                            *recto-opt-center*
+center.enabled ~
+    Center pages with no-neck-pain.nvim. Skipped when it is not installed.
+    `center = false` is the same as `center.enabled = false`, and
+    `center = true` means the defaults.
+
+center.width ~
+    Width of the page, in columns. Must be a positive number, otherwise 96 is
+    used with a warning.
+
+center.ignore_filetypes ~
+    Entering a buffer of these filetypes leaves the centering as it is.
+
+center.no_neck_pain ~
+    Extra options for `require("no-neck-pain").setup()`, merged over recto's
+    own (`width` from `center.width`, `minSideBufferWidth = 0`, the scratch
+    pad off, plain side margins). `false` leaves the no-neck-pain setup to
+    you; recto still turns centering on and off.
+
+                                                   *recto-opt-render_markdown*
+render_markdown ~
+    Options merged over recto's render-markdown.nvim preset, then passed to
+    `require("render-markdown").setup()`.
+
+==============================================================================
+4. PALETTE                                                    *recto-palette*
+
+The palette starts from the active colorscheme and is then overridden by the
+`palette` option. All values are "#rrggbb" strings; anything else is dropped
+with a warning. `headings` is a list of six colours (H1 to H6).
+
+"mix(a, b, n)" below means colour a mixed into colour b, where n = 1 gives a
+and n = 0 gives b. When `bg` and `fg` cannot be read from `Normal`, the
+fallback is #ffffff and #1f1f1f for a light 'background', #000000 and #d0d0d0
+for a dark one.
+
+    Key       Use                      Derived from
+    bg        page background          Normal bg
+    fg        body text                Normal fg
+    panel     code block background    mix(fg, bg, 0.07)
+    line      rules, table borders,    mix(fg, bg, 0.25)
+              quote bars
+    muted     quotes, unchecked        Comment fg, else mix(fg, bg, 0.7)
+              boxes, minor headings
+    faint     link targets             mix(fg, bg, 0.45)
+    accent    bullets, links, table    first fg of Statement, Keyword,
+              headers                  Function, else fg
+    headings  colours of H1 to H6      H1 accent; H2 Special or Constant;
+                                       H3 String; H4 Type or DiagnosticWarn;
+                                       H5 Function or Identifier; H6 muted
+                                       (each falls back to accent)
+    done      checked boxes            DiagnosticOk or String fg, else accent
+    todo      in-progress boxes        DiagnosticWarn or WarningMsg fg,
+                                       else accent
+    italic    emphasis                 Special or Constant fg, else fg
+    code      inline code              Constant, Number or String fg, else fg
+
+Example: >lua
+    palette = function()
+      return { accent = "#d98c5f", headings = { "#d98c5f", "#c4a35a" } }
+    end
+<
+With a table or function result, only the keys you give are replaced.
+`:Recto refresh` reads the palette again.
+
+==============================================================================
+5. HEADING STYLES                                              *recto-styles*
+
+    book        H1 in a framed band, H2 underlined, H3 bold, H4 and deeper
+                quiet. The default.
+    staircase   Deeper levels are narrower and indented further right.
+    outline     Headings numbered like a table of contents (1, 1.1, 1.1.1).
+    minimal     H1 between two thin lines, H2 with a dotted underline.
+
+Heading glyphs: ■ ▸ ◆ for the first three levels. Other glyphs: bullets
+• ◦ ▪ ‣, checkboxes ☐ (open), ✓ (done) and ◐ (`[-]`, in progress), links
+↔ (wiki link) and ↗ (other hyperlinks). http(s) links keep the icon of
+render-markdown.nvim's built-in `link.custom.web` rule, a Nerd Font glyph.
+
+The picker opened by `:Recto style` previews a style as the cursor moves.
+<CR> keeps it, <Esc> or q goes back to the previous style, <Tab> and
+<S-Tab> move down and up. A kept style is remembered when `remember_style`
+is true.
+
+==============================================================================
+6. COMMANDS                                                  *recto-commands*
+
+                                                                      *:Recto*
+:Recto style
+    Open the heading style picker (see |recto-styles|).
+
+:Recto style {name}
+    Set the style to {name}: book, staircase, outline or minimal. The name
+    can be completed with <Tab>. The style is remembered when
+    `remember_style` is true.
+
+:Recto center
+    Toggle the centering. Warns when no-neck-pain.nvim is missing or
+    `center.enabled` is false.
+
+:Recto refresh
+    Read the palette again and redraw the open pages.
+
+:Recto
+    Same as `:Recto style`.
+
+==============================================================================
+7. LUA API                                                        *recto-api*
+
+All functions except `setup()` and `is_setup()` call `setup()` with the
+current options when it has not run yet.
+
+recto.setup({opts})                                            *recto.setup()*
+    Merge {opts} over the defaults (see |recto-options|), set up
+    render-markdown.nvim and no-neck-pain.nvim, define the highlight groups
+    and create the autocommands (group "recto"). Safe to call again.
+
+recto.set_style({name}, {opts})                            *recto.set_style()*
+    Switch the heading style of every open page. {opts} is
+    `{ save = boolean }`; `save = false` previews the style without
+    remembering or announcing it. Returns true, or false for an unknown
+    name.
+
+recto.get_style()                                          *recto.get_style()*
+    The current heading style name.
+
+recto.pick_style()                                        *recto.pick_style()*
+    Open the heading style picker.
+
+recto.toggle_center()                                  *recto.toggle_center()*
+    Turn the centering on or off.
+
+recto.refresh()                                              *recto.refresh()*
+    Read the palette again (for example after changing what a palette
+    function returns) and redraw the open pages.
+
+recto.get_palette()                                      *recto.get_palette()*
+    A copy of the colours in use, as a table with the keys of
+    |recto-palette|.
+
+recto.is_setup()                                            *recto.is_setup()*
+    Whether `setup()` has run.
+
+==============================================================================
+8. HIGHLIGHT GROUPS                                         *recto-highlights*
+
+recto sets these groups (after setup and after every |ColorScheme|):
+
+    RenderMarkdownH1 .. H6, RenderMarkdownH1Bg .. H6Bg   headings
+    @markup.heading.1.markdown .. 6                      headings
+    RenderMarkdownCode, RenderMarkdownCodeBorder         code panels
+    RenderMarkdownCodeInline                             inline code
+    RenderMarkdownBullet                                 bullets
+    RenderMarkdownUnchecked, RenderMarkdownChecked       checkboxes
+    RenderMarkdownTodo                                   `[-]` checkbox
+    RenderMarkdownLink, RenderMarkdownWikiLink           links
+    RenderMarkdownLinkTitle
+    @markup.link.label.markdown_inline                   link text
+    @markup.link.url.markdown_inline                     link targets
+    @markup.strong.markdown_inline                       bold
+    @markup.italic.markdown_inline                       italic
+    @markup.quote.markdown                               quote text
+    RenderMarkdownQuote1 .. Quote6                       quote bars
+    RenderMarkdownDash                                   horizontal rules
+    RenderMarkdownIndent                                 staircase indent
+    RenderMarkdownTableHead, RenderMarkdownTableRow      tables
+    RenderMarkdownTableFill
+    RenderMarkdownSign                                   sign column
+
+To change one, set it after recto has run, for example from a |ColorScheme|
+autocommand that is created after `setup()`, or use the `palette` option.
+
+==============================================================================
+9. HEALTH                                                      *recto-health*
+
+>vim
+    :checkhealth recto
+<
+Checks the Neovim version (0.10 or later), render-markdown.nvim, the
+treesitter parsers `markdown` and `markdown_inline`, no-neck-pain.nvim (a
+warning when it is missing, unless centering is turned off), and reports the
+current heading style.
+
+==============================================================================
+vim:tw=78:ts=8:noet:ft=help:norl:
