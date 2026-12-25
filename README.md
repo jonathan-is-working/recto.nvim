@@ -17,10 +17,10 @@ built on render-markdown.nvim and no-neck-pain.nvim.
 
 ## Features
 
-- **Open a note, get a page.** Line numbers and gutters disappear, lines wrap softly and the text sits in the middle of the window. Other files are left alone.
-- **Markdown that looks typeset.** Headings, bullets, checkboxes, links, code panels, quotes and tables are all styled.
-- **Try headings on before you pick.** `:Recto style` previews Book, Staircase, Outline and Minimal live, and remembers your choice.
-- **It wears your colorscheme.** Colors follow `:colorscheme` changes, and you can override any of them.
+- **Open a note, get a page** - your text sits centered and uncluttered. Other files stay as they are.
+- **Markdown that looks typeset** - `- [x]` turns into a tidy checkmark, tables get rounded corners.
+- **Try headings on before you pick** - preview four styles live and keep your favorite.
+- **It wears your colorscheme** - switch themes and your notes follow.
 
 ## Install
 
@@ -44,11 +44,9 @@ With lazy.nvim:
 }
 ```
 
-recto sets no keymaps; the `keys` entry above is yours to change. It calls `require("render-markdown").setup()` and `require("no-neck-pain").setup()` itself, so do not configure those two plugins separately.
+recto sets up both plugins itself, so do not configure them separately. Open a Markdown file to see your page, and check the install with `:checkhealth recto`.
 
-Check it with `:checkhealth recto`.
-
-## Pick your headings
+## Commands and heading styles
 
 | Command | What it does |
 | :--- | :--- |
@@ -59,33 +57,11 @@ Check it with `:checkhealth recto`.
 
 ![The same note in the Book, Staircase, Outline and Minimal heading styles](assets/styles.png)
 
-## Make it yours
-
-A few of the options, with their defaults:
-
-```lua
-opts = {
-  filetypes = { "markdown" },
-  style = "book",
-  center = { enabled = true, width = 96 },
-}
-```
-
-To override colors, pass a table, or a function that is called again after every colorscheme change:
-
-```lua
-opts = {
-  palette = function()
-    return { accent = "#d98c5f", headings = { "#d98c5f", "#c4a35a" } }
-  end,
-}
-```
-
-`:help recto-options` and `:help recto-palette` list every option and color key, including how to keep your own no-neck-pain setup. The same text is in [doc/recto.txt](doc/recto.txt).
-
-In a light colorscheme:
+Light colorschemes work too:
 
 ![The same Markdown note in a light colorscheme](assets/preview-light.png)
+
+Make it yours with your own width, colors and filetypes: `:help recto-options` and `:help recto-palette`, also in [doc/recto.txt](doc/recto.txt).
 
 ## Contributing
 
